@@ -1,0 +1,21 @@
+# Scheduled dependency updates for the GitHub Actions this repo uses. The
+# workflows pin each action to a commit SHA with its version in a comment;
+# Dependabot reads that comment and moves both together. Security fix PRs open
+# as soon as an alert fires, whatever the schedule.
+#
+# Monthly, rebasing off, as in the service repos: every rebase of an open
+# Dependabot PR re-runs CI whenever main moves. A PR that falls behind stays
+# put until someone comments `@dependabot rebase`.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    rebase-strategy: "disabled"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions-minor-patch:
+        update-types: ["minor", "patch"]
