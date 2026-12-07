@@ -33,7 +33,18 @@ TYPE_NAMES = {
 def type_name(param) -> str:
     if isinstance(param, TyperOption) and getattr(param, "is_flag", False):
         return "flag"
-    name = getattr(param.type, "name", "text")
+    t = getattr(param, "type", None)
+    if t is not None:
+        # Typer < 0.29: a click ParamType ("text", "integer", "path", ...).
+        name = getattr(t, "name", "text")
+    else:
+        # Typer >= 0.29 has no click types; bare_type() names the annotation
+        # ("str", "int", "Path", "list[str]"). A list option repeats, as
+        # click's multiple=True did, so it reads as its element type.
+        name = param.bare_type()
+        if name.startswith("list[") and name.endswith("]"):
+            name = name[5:-1]
+        name = name.lower()
     return TYPE_NAMES.get(name, name)
 
 
