@@ -16,10 +16,12 @@ machine-readable ``status`` discriminator worth branching on.
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
 from . import __version__, config
+from .render import warn
 
 SERVICE_PREFIX = {
     "contact": "/api",
@@ -96,6 +98,19 @@ def error_message(payload: Any, status_code: int) -> str:
     return f"request failed with HTTP {status_code}"
 
 
+_warned_plain_http = False
+
+
+def _warn_if_plain_http(base: str) -> None:
+    """Say so, once, before a credential goes over plain HTTP to another machine."""
+    global _warned_plain_http
+    parts = urlsplit(base)
+    if _warned_plain_http or parts.scheme != "http" or parts.hostname in ("localhost", "127.0.0.1", "::1"):
+        return
+    _warned_plain_http = True
+    warn(f"sending credentials over plain HTTP to {parts.hostname}: use an https:// address")
+
+
 class Client:
     def __init__(
         self,
@@ -112,6 +127,8 @@ class Client:
         # platform origin + service prefix.
         self.base = base.rstrip("/") if base else config.app_url(app_url) + SERVICE_PREFIX[service]
         self.token = token
+        if token:
+            _warn_if_plain_http(self.base)
         self._http = httpx.Client(
             timeout=TIMEOUT,
             follow_redirects=False,  # auth HTML surfaces answer 302 + ?error=
